@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contador de Sandwiches de Tomate</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style id="app-style">
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: #f8f9fa;
+      min-height: 100vh;
+    }
+    
+    .sandwich-btn {
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    .sandwich-btn:active {
+      transform: scale(0.95);
+      box-shadow: 0 0 0 rgba(0,0,0,0);
+    }
+    
+    .counter-card {
+      border-radius: 16px;
+      overflow: hidden;
+      transition: transform 0.3s;
+    }
+    
+    .counter-card:hover {
+      transform: translateY(-5px);
+    }
+    
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 12px 24px;
+      background-color: #4caf50;
+      color: white;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      opacity: 0;
+      transition: opacity 0.3s;
+      z-index: 1000;
+    }
+    
+    .toast.show {
+      opacity: 1;
+    }
+    
+    .tomato-bg {
+      background-color: #ff6347;
+    }
+    
+    .bread-bg {
+      background-color: #e6c588;
+    }
+    
+    .shake {
+      animation: shake 0.5s;
+    }
+    
+    @keyframes shake {
+      0% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-10px); }
+      80% { transform: translateX(10px); }
+      100% { transform: translateX(0); }
+    }
+    
+    /* Add new styles for side drawer, charts and blockquotes */
+    .side-drawer {
+      position: fixed;
+      top: 0;
+      left: -280px;
+      width: 280px;
+      height: 100vh;
+      background-color: white;
+      box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+      z-index: 100;
+      transition: left 0.3s ease;
+    }
+    
+    .side-drawer.open {
+      left: 0;
+    }
+    
+    .drawer-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: rgba(0,0,0,0.5);
+      z-index: 99;
+      display: none;
+    }
+    
+    .drawer-overlay.open {
+      display: block;
+    }
+    
+    .menu-toggle {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      z-index: 50;
+      cursor: pointer;
+    }
+    
+    .chart-container {
+      width: 100%;
+      height: 300px;
+      margin-top: 2rem;
+      margin-bottom: 2rem;
+    }
+    
+    blockquote.quote {
+      border-left: 5px solid #ff6347;
+      padding: 1rem 1.5rem;
+      font-style: italic;
+      background-color: #f9f9f9;
+      margin: 1.5rem 0;
+    }
+    
+    .quote-author {
+      display: block;
+      text-align: right;
+      font-weight: 600;
+      margin-top: 0.5rem;
+    }
+    
+    .quote-refresh {
+      background-color: #eaeaea;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.3s;
+    }
+    
+    .quote-refresh:hover {
+      transform: rotate(90deg);
+    }
+    
+    .view {
+      display: none;
+    }
+    
+    .view.active {
+      display: block;
+    }
+  </style>
+</head>
+<body class="bg-gray-100">
+  <!-- Add side drawer menu and overlay -->
+  <div id="drawerOverlay" class="drawer-overlay"></div>
+  <div id="sideDrawer" class="side-drawer">
+    <div class="p-6">
+      <div class="flex justify-between items-center mb-8">
+        <h2 class="text-2xl font-bold text-gray-800">Menú</h2>
+        <button id="closeDrawer" class="text-gray-600 hover:text-gray-800">
+          <i class="fas fa-times text-xl"></i>
+        </button>
+      </div>
+      <nav>
+        <ul class="space-y-4">
+          <li>
+            <a href="#eat" class="block py-2 px-4 text-gray-700 hover:bg-gray-100 rounded view-link" data-view="view-eat">
+              <i class="fas fa-utensils mr-3"></i>Comer
+            </a>
+          </li>
+          <li>
+            <a href="#today" class="block py-2 px-4 text-gray-700 hover:bg-gray-100 rounded view-link" data-view="view-today">
+              <i class="far fa-calendar-day mr-3"></i>Hoy
+            </a>
+          </li>
+          <li>
+            <a href="#week" class="block py-2 px-4 text-gray-700 hover:bg-gray-100 rounded view-link" data-view="view-week">
+              <i class="far fa-calendar-week mr-3"></i>Esta Semana
+            </a>
+          </li>
+          <li>
+            <a href="#month" class="block py-2 px-4 text-gray-700 hover:bg-gray-100 rounded view-link" data-view="view-month">
+              <i class="far fa-calendar-alt mr-3"></i>Este Mes
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+  
+  <div class="container mx-auto px-4 py-8 max-w-5xl">
+    <!-- Add hamburger menu toggle -->
+    <div id="menuToggle" class="menu-toggle">
+      <i class="fas fa-bars text-2xl text-gray-700"></i>
+    </div>
+    
+    <!-- Header -->
+    <header class="text-center mb-10">
+      <div class="flex justify-center items-center mb-4">
+        <i class="fas fa-hamburger text-red-500 text-5xl mr-3"></i>
+        <h1 class="text-4xl md:text-5xl font-bold text-gray-800">Contador de Sandwiches de Tomate</h1>
+      </div>
+      <p class="text-gray-600 text-lg">¡Registra todos los sandwiches de tomate que has comido!</p>
+    </header>
+    
+    <!-- Reorganize content into views -->
+    <!-- Main/Eat View -->
+    <section id="view-eat" class="view active">
+      <!-- Main Button -->
+      <div class="flex justify-center mb-12">
+        <button id="eatButton" class="sandwich-btn flex items-center justify-center px-8 py-4 text-xl bg-red-500 hover:bg-red-600 text-white font-bold rounded-full shadow-lg">
+          <i class="fas fa-utensils mr-3"></i>
+          ¡Comer un Sandwich de Tomate!
+        </button>
+      </div>
+      
+      <!-- Counters -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+        <!-- Today Counter -->
+        <div class="counter-card bg-white shadow-lg">
+          <div class="p-6 text-center tomato-bg">
+            <i class="far fa-calendar-day text-white text-4xl mb-2"></i>
+            <h2 class="text-xl font-semibold text-white">Hoy</h2>
+          </div>
+          <div class="p-6 text-center">
+            <div id="todayCounter" class="text-5xl font-bold text-gray-800 mb-2">0</div>
+            <p class="text-gray-600">sandwiches</p>
+          </div>
+        </div>
+        
+        <!-- Week Counter -->
+        <div class="counter-card bg-white shadow-lg">
+          <div class="p-6 text-center bread-bg">
+            <i class="far fa-calendar-week text-white text-4xl mb-2"></i>
+            <h2 class="text-xl font-semibold text-white">Esta Semana</h2>
+          </div>
+          <div class="p-6 text-center">
+            <div id="weekCounter" class="text-5xl font-bold text-gray-800 mb-2">0</div>
+            <p class="text-gray-600">sandwiches</p>
+          </div>
+        </div>
+        
+        <!-- Month Counter -->
+        <div class="counter-card bg-white shadow-lg">
+          <div class="p-6 text-center tomato-bg">
+            <i class="far fa-calendar-alt text-white text-4xl mb-2"></i>
+            <h2 class="text-xl font-semibold text-white">Este Mes</h2>
+          </div>
+          <div class="p-6 text-center">
+            <div id="monthCounter" class="text-5xl font-bold text-gray-800 mb-2">0</div>
+            <p class="text-gray-600">sandwiches</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- Today View -->
+    <section id="view-today" class="view">
+      <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+        <h2 class="text-2xl font-bold text-gray-800 mb-4">Estadísticas de Hoy</h2>
+        <div class="text-center">
+          <div class="text-6xl font-bold text-gray-800 mb-2" id="todayDetailCounter">0</div>
+          <p class="text-gray-600">sandwiches hoy</p>
+        </div>
+        
+        <div class="chart-container">
+          <canvas id="todayChart"></canvas>
+        </div>
+        
+        <blockquote class="quote">
+          <p id="todayQuote">La constancia es la clave del éxito.</p>
+          <span class="quote-author" id="todayQuoteAuthor">- Anónimo</span>
+          <div class="flex justify-end mt-2">
+            <button class="quote-refresh" onclick="cycleQuote('today')">
+              <i class="fas fa-sync-alt"></i>
+            </button>
+          </div>
+        </blockquote>
+      </div>
+    </section>
+    
+    <!-- Week View -->
+    <section id="view-week" class="view">
+      <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+        <h2 class="text-2xl font-bold text-gray-800 mb-4">Estadísticas de Esta Semana</h2>
+        <div class="text-center">
+          <div class="text-6xl font-bold text-gray-800 mb-2" id="weekDetailCounter">0</div>
+          <p class="text-gray-600">sandwiches esta semana</p>
+        </div>
+        
+        <div class="chart-container">
+          <canvas id="weekChart"></canvas>
+        </div>
+        
+        <blockquote class="quote">
+          <p id="weekQuote">Un sandwich al día, alegría y energía.</p>
+          <span class="quote-author" id="weekQuoteAuthor">- Proverbio Culinario</span>
+          <div class="flex justify-end mt-2">
+            <button class="quote-refresh" onclick="cycleQuote('week')">
+              <i class="fas fa-sync-alt"></i>
+            </button>
+          </div>
+        </blockquote>
+      </div>
+    </section>
+    
+    <!-- Month View -->
+    <section id="view-month" class="view">
+      <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+        <h2 class="text-2xl font-bold text-gray-800 mb-4">Estadísticas de Este Mes</h2>
+        <div class="text-center">
+          <div class="text-6xl font-bold text-gray-800 mb-2" id="monthDetailCounter">0</div>
+          <p class="text-gray-600">sandwiches este mes</p>
+        </div>
+        
+        <div class="chart-container">
+          <canvas id="monthChart"></canvas>
+        </div>
+        
+        <blockquote class="quote">
+          <p id="monthQuote">La consistencia convierte los hábitos en resultados.</p>
+          <span class="quote-author" id="monthQuoteAuthor">- Anónimo</span>
+          <div class="flex justify-end mt-2">
+            <button class="quote-refresh" onclick="cycleQuote('month')">
+              <i class="fas fa-sync-alt"></i>
+            </button>
+          </div>
+        </blockquote>
+      </div>
+    </section>
+    
+    <!-- Footer with reset times -->
+    <footer class="bg-white rounded-lg shadow-md p-6 text-center">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+        <p class="text-sm text-gray-600">
+          <span class="font-semibold">Último reinicio diario:</span><br>
+          <span id="dayReset">Nunca</span>
+        </p>
+        <p class="text-sm text-gray-600">
+          <span class="font-semibold">Último reinicio semanal:</span><br>
+          <span id="weekReset">Nunca</span>
+        </p>
+        <p class="text-sm text-gray-600">
+          <span class="font-semibold">Último reinicio mensual:</span><br>
+          <span id="monthReset">Nunca</span>
+        </p>
+      </div>
+      <button id="resetButton" class="mt-4 px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-md text-sm">
+        <i class="fas fa-redo-alt mr-2"></i>Reiniciar Todo
+      </button>
+    </footer>
+  </div>
+  
+  <!-- Toast Notification -->
+  <div id="toast" class="toast">
+    ¡Mmm! Sandwich registrado.
+  </div>
+
+  <script id="app-script">
+    // Initialize local storage data
+    function initializeData() {
+      if (!localStorage.getItem('sandwichData')) {
+        const initialData = {
+          today: 0,
+          week: 0,
+          month: 0,
+          lastDayReset: new Date().toISOString(),
+          lastWeekReset: new Date().toISOString(),
+          lastMonthReset: new Date().toISOString(),
+          history: Array(30).fill(0) // Add history array for the last 30 days
+        };
+        localStorage.setItem('sandwichData', JSON.stringify(initialData));
+        return initialData;
+      }
+      
+      const data = JSON.parse(localStorage.getItem('sandwichData'));
+      
+      // If history doesn't exist, add it
+      if (!data.history) {
+        data.history = Array(30).fill(0);
+        localStorage.setItem('sandwichData', JSON.stringify(data));
+      }
+      
+      return data;
+    }
+
+    // Get current data
+    let sandwichData = initializeData();
+    
+    // Charts references
+    let todayChart, weekChart, monthChart;
+    
+    // Quotes array
+    const quotes = [
+      {quote: "La constancia es la clave del éxito.", author: "Anónimo"},
+      {quote: "Un sandwich al día, alegría y energía.", author: "Proverbio Culinario"},
+      {quote: "La consistencia convierte los hábitos en resultados.", author: "Anónimo"},
+      {quote: "Come bien, siéntete bien, vive bien.", author: "Anónimo"},
+      {quote: "Pequeñas decisiones diarias llevan a grandes cambios.", author: "Robert Collier"},
+      {quote: "El sandwich perfecto es aquel que tú disfrutas.", author: "Chef Antonio"},
+      {quote: "La comida que eliges hoy afecta la salud que tendrás mañana.", author: "Nutricionista García"},
+      {quote: "No cuentan las calorías, cuenta la calidad.", author: "Dr. Nutrición"},
+      {quote: "El tomate es una fruta que se atrevió a ser vegetal.", author: "Botánica Divertida"},
+      {quote: "La mejor salsa del mundo es el hambre.", author: "Cervantes"}
+    ];
+    
+    // Current quote indices
+    const currentQuoteIndex = {
+      today: 0,
+      week: 1,
+      month: 2
+    };
+    
+    // Cycle to next quote
+    function cycleQuote(viewName) {
+      currentQuoteIndex[viewName] = (currentQuoteIndex[viewName] + 1) % quotes.length;
+      updateQuote(viewName);
+    }
+    
+    // Update quote in a specific view
+    function updateQuote(viewName) {
+      const index = currentQuoteIndex[viewName];
+      document.getElementById(`${viewName}Quote`).textContent = quotes[index].quote;
+      document.getElementById(`${viewName}QuoteAuthor`).textContent = `- ${quotes[index].author}`;
+    }
+    
+    // Update UI counters
+    function updateCounters() {
+      // Main view counters
+      document.getElementById('todayCounter').textContent = sandwichData.today;
+      document.getElementById('weekCounter').textContent = sandwichData.week;
+      document.getElementById('monthCounter').textContent = sandwichData.month;
+      
+      // Detail view counters
+      document.getElementById('todayDetailCounter').textContent = sandwichData.today;
+      document.getElementById('weekDetailCounter').textContent = sandwichData.week;
+      document.getElementById('monthDetailCounter').textContent = sandwichData.month;
+      
+      document.getElementById('dayReset').textContent = formatDate(sandwichData.lastDayReset);
+      document.getElementById('weekReset').textContent = formatDate(sandwichData.lastWeekReset);
+      document.getElementById('monthReset').textContent = formatDate(sandwichData.lastMonthReset);
+      
+      // Update charts
+      updateCharts();
+    }
+    
+    // Initialize and update charts
+    function initCharts() {
+      // Today Chart
+      const todayCtx = document.getElementById('todayChart').getContext('2d');
+      todayChart = new Chart(todayCtx, {
+        type: 'line',
+        data: {
+          labels: getLast7Days(),
+          datasets: [{
+            label: 'Sandwiches',
+            data: getLast7DaysData(),
+            backgroundColor: 'rgba(255, 99, 71, 0.2)',
+            borderColor: 'rgba(255, 99, 71, 1)',
+            borderWidth: 2,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                precision: 0
+              }
+            }
+          }
+        }
+      });
+      
+      // Week Chart
+      const weekCtx = document.getElementById('weekChart').getContext('2d');
+      weekChart = new Chart(weekCtx, {
+        type: 'line',
+        data: {
+          labels: getLast7Days(),
+          datasets: [{
+            label: 'Sandwiches',
+            data: getLast7DaysData(),
+            backgroundColor: 'rgba(230, 197, 136, 0.2)',
+            borderColor: 'rgba(230, 197, 136, 1)',
+            borderWidth: 2,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                precision: 0
+              }
+            }
+          }
+        }
+      });
+      
+      // Month Chart
+      const monthCtx = document.getElementById('monthChart').getContext('2d');
+      monthChart = new Chart(monthCtx, {
+        type: 'line',
+        data: {
+          labels: getLast30Days(),
+          datasets: [{
+            label: 'Sandwiches',
+            data: sandwichData.history,
+            backgroundColor: 'rgba(255, 99, 71, 0.2)',
+            borderColor: 'rgba(255, 99, 71, 1)',
+            borderWidth: 2,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                precision: 0
+              }
+            }
+          }
+        }
+      });
+    }
+    
+    // Update all charts
+    function updateCharts() {
+      if (todayChart) {
+        todayChart.data.datasets[0].data = getLast7DaysData();
+        todayChart.update();
+      }
+      
+      if (weekChart) {
+        weekChart.data.datasets[0].data = getLast7DaysData();
+        weekChart.update();
+      }
+      
+      if (monthChart) {
+        monthChart.data.datasets[0].data = sandwichData.history;
+        monthChart.update();
+      }
+    }
+    
+    // Get labels for last 7 days
+    function getLast7Days() {
+      const days = [];
+      for (let i = 6; i >= 0; i--) {
+        const date = new Date();
+        date.setDate(date.getDate() - i);
+        days.push(date.toLocaleDateString('es-ES', { weekday: 'short' }));
+      }
+      return days;
+    }
+    
+    // Get data for last 7 days
+    function getLast7DaysData() {
+      return sandwichData.history.slice(-7);
+    }
+    
+    // Get labels for last 30 days
+    function getLast30Days() {
+      const days = [];
+      for (let i = 29; i >= 0; i--) {
+        const date = new Date();
+        date.setDate(date.getDate() - i);
+        days.push(date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }));
+      }
+      return days;
+    }
+    
+    // Format date for display
+    function formatDate(dateString) {
+      if (!dateString || dateString === 'Nunca') return 'Nunca';
+      const date = new Date(dateString);
+      return date.toLocaleString('es-ES', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+    
+    // Eat a sandwich
+    function eatSandwich() {
+      // Check if we need to reset any counters
+      checkResets();
+      
+      // Increment counters
+      sandwichData.today++;
+      sandwichData.week++;
+      sandwichData.month++;
+      
+      // Update history array
+      sandwichData.history.push(sandwichData.today);
+      if (sandwichData.history.length > 30) {
+        sandwichData.history.shift(); // Remove oldest day
+      }
+      
+      // Save to localStorage
+      localStorage.setItem('sandwichData', JSON.stringify(sandwichData));
+      
+      // Update UI
+      updateCounters();
+      
+      // Show toast
+      showToast();
+      
+      // Add shake effect to counters
+      document.getElementById('todayCounter').classList.add('shake');
+      document.getElementById('weekCounter').classList.add('shake');
+      document.getElementById('monthCounter').classList.add('shake');
+      
+      // Remove shake effect after animation completes
+      setTimeout(() => {
+        document.getElementById('todayCounter').classList.remove('shake');
+        document.getElementById('weekCounter').classList.remove('shake');
+        document.getElementById('monthCounter').classList.remove('shake');
+      }, 500);
+    }
+    
+    // Check if we need to reset any counters
+    function checkResets() {
+      const now = new Date();
+      const lastDayReset = new Date(sandwichData.lastDayReset);
+      const lastWeekReset = new Date(sandwichData.lastWeekReset);
+      const lastMonthReset = new Date(sandwichData.lastMonthReset);
+      
+      // Check for day reset (different day)
+      if (now.toDateString() !== lastDayReset.toDateString()) {
+        sandwichData.today = 0;
+        sandwichData.lastDayReset = now.toISOString();
+        
+        // Update history array for new day
+        if (sandwichData.history.length >= 30) {
+          sandwichData.history.shift(); // Remove oldest day
+        }
+        sandwichData.history.push(0); // Add new day with 0 sandwiches
+      }
+      
+      // Check for week reset (Monday)
+      const daysSinceLastWeekReset = Math.floor((now - lastWeekReset) / (24 * 60 * 60 * 1000));
+      const isNewWeek = now.getDay() < lastWeekReset.getDay() || daysSinceLastWeekReset >= 7;
+      if (isNewWeek) {
+        sandwichData.week = 0;
+        sandwichData.lastWeekReset = now.toISOString();
+      }
+      
+      // Check for month reset
+      if (now.getMonth() !== lastMonthReset.getMonth() || now.getFullYear() !== lastMonthReset.getFullYear()) {
+        sandwichData.month = 0;
+        sandwichData.lastMonthReset = now.toISOString();
+      }
+    }
+    
+    // Reset all counters
+    function resetAll() {
+      const now = new Date();
+      sandwichData = {
+        today: 0,
+        week: 0,
+        month: 0,
+        lastDayReset: now.toISOString(),
+        lastWeekReset: now.toISOString(),
+        lastMonthReset: now.toISOString(),
+        history: Array(30).fill(0) // Reset history
+      };
+      localStorage.setItem('sandwichData', JSON.stringify(sandwichData));
+      updateCounters();
+      showToast("Todos los contadores han sido reiniciados");
+    }
+    
+    // Show toast notification
+    function showToast(message = "¡Mmm! Sandwich registrado.") {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3000);
+    }
+    
+    // Toggle side drawer
+    function toggleDrawer() {
+      const drawer = document.getElementById('sideDrawer');
+      const overlay = document.getElementById('drawerOverlay');
+      drawer.classList.toggle('open');
+      overlay.classList.toggle('open');
+    }
+    
+    // Show a specific view
+    function showView(viewId) {
+      // Hide all views
+      document.querySelectorAll('.view').forEach(view => {
+        view.classList.remove('active');
+      });
+      
+      // Show selected view
+      document.getElementById(viewId).classList.add('active');
+      
+      // Close drawer
+      document.getElementById('sideDrawer').classList.remove('open');
+      document.getElementById('drawerOverlay').classList.remove('open');
+      
+      // Update quotes for the view
+      const viewName = viewId.replace('view-', '');
+      if (viewName !== 'eat') {
+        updateQuote(viewName);
+        
+        // Set timer to cycle quotes
+        clearInterval(window.quoteTimer);
+        window.quoteTimer = setInterval(() => {
+          if (document.getElementById(viewId).classList.contains('active')) {
+            cycleQuote(viewName);
+          }
+        }, 10000);
+      }
+    }
+    
+    // Add event listeners
+    document.getElementById('eatButton').addEventListener('click', eatSandwich);
+    document.getElementById('resetButton').addEventListener('click', resetAll);
+    document.getElementById('menuToggle').addEventListener('click', toggleDrawer);
+    document.getElementById('closeDrawer').addEventListener('click', toggleDrawer);
+    document.getElementById('drawerOverlay').addEventListener('click', toggleDrawer);
+    
+    // Add event listeners for view links
+    document.querySelectorAll('.view-link').forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const viewId = link.getAttribute('data-view');
+        showView(viewId);
+      });
+    });
+    
+    // Initial UI update
+    checkResets(); // Check if we need to reset any counters on page load
+    updateCounters();
+    initCharts();
+    
+    // Initialize quotes
+    updateQuote('today');
+    updateQuote('week');
+    updateQuote('month');
+  </script>
+</body>
+</html>
